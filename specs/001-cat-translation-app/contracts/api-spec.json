@@ -1,0 +1,719 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "CAT Translation Application API",
+    "version": "1.0.0",
+    "description": "API specification for CAT-based automatic translation application"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "API base path"
+    }
+  ],
+  "paths": {
+    "/documents": {
+      "get": {
+        "summary": "List documents",
+        "tags": ["Documents"],
+        "responses": {
+          "200": {
+            "description": "List of documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Document" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload document",
+        "tags": ["Documents"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "sourceLanguage": { "type": "string" },
+                  "targetLanguage": { "type": "string" }
+                },
+                "required": ["file", "sourceLanguage", "targetLanguage"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Document uploaded and processed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Document" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{documentId}": {
+      "get": {
+        "summary": "Get document",
+        "tags": ["Documents"],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Document" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete document",
+        "tags": ["Documents"],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Document deleted" }
+        }
+      }
+    },
+    "/documents/{documentId}/export": {
+      "post": {
+        "summary": "Export translated document",
+        "tags": ["Documents"],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": { "type": "string", "enum": ["docx", "xlsx", "txt", "html"] }
+                },
+                "required": ["format"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exported document",
+            "content": {
+              "application/octet-stream": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{documentId}/segments": {
+      "get": {
+        "summary": "List segments",
+        "tags": ["Segments"],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["untranslated", "in-progress", "approved", "rejected"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of segments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Segment" }
+                    },
+                    "total": { "type": "integer" },
+                    "page": { "type": "integer" },
+                    "limit": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}": {
+      "get": {
+        "summary": "Get segment",
+        "tags": ["Segments"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Segment details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Segment" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update segment",
+        "tags": ["Segments"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "targetText": { "type": "string" },
+                  "status": { "type": "string", "enum": ["in-progress", "approved", "rejected"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Segment updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Segment" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}/suggestions": {
+      "get": {
+        "summary": "Get translation suggestions",
+        "tags": ["Translation"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Translation suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TranslationSuggestion" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request AI translation",
+        "tags": ["Translation"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Translation request accepted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TranslationSuggestion" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}/suggestions/{suggestionId}/accept": {
+      "post": {
+        "summary": "Accept translation suggestion",
+        "tags": ["Translation"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "suggestionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestion accepted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Segment" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}/suggestions/{suggestionId}/reject": {
+      "post": {
+        "summary": "Reject translation suggestion",
+        "tags": ["Translation"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "suggestionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestion rejected"
+          }
+        }
+      }
+    },
+    "/translation-memory/search": {
+      "post": {
+        "summary": "Search translation memory",
+        "tags": ["Translation Memory"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sourceText": { "type": "string" },
+                  "languagePair": { "type": "string" },
+                  "minMatchPercentage": { "type": "integer", "minimum": 0, "maximum": 100 }
+                },
+                "required": ["sourceText", "languagePair"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TM matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TranslationMemoryMatch" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/translation-memory": {
+      "post": {
+        "summary": "Add translation memory entry",
+        "tags": ["Translation Memory"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TranslationMemoryEntry" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TM entry created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TranslationMemoryEntry" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminology/search": {
+      "post": {
+        "summary": "Search terminology",
+        "tags": ["Terminology"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sourceTerm": { "type": "string" },
+                  "languagePair": { "type": "string" },
+                  "domain": { "type": "string" }
+                },
+                "required": ["sourceTerm", "languagePair"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Terminology matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TerminologyEntry" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminology": {
+      "post": {
+        "summary": "Add terminology entry",
+        "tags": ["Terminology"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TerminologyEntry" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Terminology entry created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TerminologyEntry" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{documentId}/qa/check": {
+      "post": {
+        "summary": "Run QA checks",
+        "tags": ["Quality Assurance"],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "QA issues",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "issues": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/QAIssue" }
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "total": { "type": "integer" },
+                        "errors": { "type": "integer" },
+                        "warnings": { "type": "integer" },
+                        "info": { "type": "integer" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}/versions": {
+      "get": {
+        "summary": "Get segment version history",
+        "tags": ["Versioning"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TranslationVersion" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/segments/{segmentId}/versions/{versionId}/restore": {
+      "post": {
+        "summary": "Restore version",
+        "tags": ["Versioning"],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version restored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Segment" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Document": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "format": { "type": "string" },
+          "sourceLanguage": { "type": "string" },
+          "targetLanguage": { "type": "string" },
+          "languagePair": { "type": "string" },
+          "status": { "type": "string", "enum": ["uploaded", "processing", "ready", "translating", "completed", "exported"] },
+          "uploadedAt": { "type": "string", "format": "date-time" },
+          "uploadedBy": { "type": "string", "format": "uuid" },
+          "fileSize": { "type": "integer" },
+          "segmentCount": { "type": "integer" }
+        },
+        "required": ["id", "name", "format", "sourceLanguage", "targetLanguage", "status"]
+      },
+      "Segment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "documentId": { "type": "string", "format": "uuid" },
+          "segmentNumber": { "type": "integer" },
+          "sourceText": { "type": "string" },
+          "targetText": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["untranslated", "in-progress", "approved", "rejected"] },
+          "position": { "type": "integer" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "approvedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "approvedBy": { "type": "string", "format": "uuid", "nullable": true }
+        },
+        "required": ["id", "documentId", "segmentNumber", "sourceText", "status"]
+      },
+      "TranslationSuggestion": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "segmentId": { "type": "string", "format": "uuid" },
+          "suggestedText": { "type": "string" },
+          "source": { "type": "string", "enum": ["ai", "tm_exact", "tm_fuzzy"] },
+          "confidenceScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "matchPercentage": { "type": "integer", "minimum": 0, "maximum": 100, "nullable": true },
+          "explanation": {
+            "type": "object",
+            "properties": {
+              "reasoning": { "type": "string" },
+              "sourceReferences": { "type": "object" },
+              "termMatches": { "type": "array", "items": { "type": "string", "format": "uuid" } }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] }
+        },
+        "required": ["id", "segmentId", "suggestedText", "source", "confidenceScore"]
+      },
+      "TranslationMemoryEntry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "sourceText": { "type": "string" },
+          "targetText": { "type": "string" },
+          "languagePair": { "type": "string" },
+          "domain": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string", "format": "uuid" },
+          "usageCount": { "type": "integer" },
+          "qualityScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "lastUsedAt": { "type": "string", "format": "date-time", "nullable": true }
+        },
+        "required": ["id", "sourceText", "targetText", "languagePair"]
+      },
+      "TranslationMemoryMatch": {
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/TranslationMemoryEntry" },
+          {
+            "type": "object",
+            "properties": {
+              "matchPercentage": { "type": "integer", "minimum": 0, "maximum": 100 }
+            },
+            "required": ["matchPercentage"]
+          }
+        ]
+      },
+      "TerminologyEntry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "sourceTerm": { "type": "string" },
+          "targetTerm": { "type": "string" },
+          "languagePair": { "type": "string" },
+          "domain": { "type": "string", "nullable": true },
+          "context": { "type": "string", "nullable": true },
+          "usageRules": {
+            "type": "object",
+            "properties": {
+              "caseSensitive": { "type": "boolean" },
+              "exactMatch": { "type": "boolean" },
+              "forbiddenVariants": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["active", "deprecated"] }
+        },
+        "required": ["id", "sourceTerm", "targetTerm", "languagePair", "status"]
+      },
+      "QAIssue": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "segmentId": { "type": "string", "format": "uuid" },
+          "issueType": { "type": "string", "enum": ["terminology_violation", "consistency_error", "missing_translation", "format_error"] },
+          "severity": { "type": "string", "enum": ["error", "warning", "info"] },
+          "message": { "type": "string" },
+          "suggestedResolution": { "type": "string", "nullable": true },
+          "detectedAt": { "type": "string", "format": "date-time" },
+          "resolvedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "resolvedBy": { "type": "string", "format": "uuid", "nullable": true }
+        },
+        "required": ["id", "segmentId", "issueType", "severity", "message"]
+      },
+      "TranslationVersion": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "segmentId": { "type": "string", "format": "uuid" },
+          "versionNumber": { "type": "integer" },
+          "translationText": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "changedBy": { "type": "string", "format": "uuid" },
+          "changeDescription": { "type": "string", "nullable": true },
+          "changeType": { "type": "string", "enum": ["created", "edited", "approved", "rejected"] }
+        },
+        "required": ["id", "segmentId", "versionNumber", "translationText", "timestamp", "changeType"]
+      }
+    }
+  }
+}
+
